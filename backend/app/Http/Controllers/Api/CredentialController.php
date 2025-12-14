@@ -142,7 +142,7 @@ class CredentialController extends Controller
 
         // Handle document upload
         if ($request->hasFile('document')) {
-            $path = $request->file('document')->store('credentials', 'public');
+            $path = $request->file('document')->store('credentials', config('filesystems.default'));
             $credential->document_path = $path;
             $credential->save();
         }
@@ -302,7 +302,7 @@ class CredentialController extends Controller
 
         // Handle document upload replace (optional)
         if ($request->hasFile('document')) {
-            $path = $request->file('document')->store('credentials', 'public');
+            $path = $request->file('document')->store('credentials', config('filesystems.default'));
             $validated['document_path'] = $path;
         }
 

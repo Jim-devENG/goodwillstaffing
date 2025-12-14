@@ -14,8 +14,13 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
+// Health check endpoint (for Render to prevent sleep)
 Route::get('/health', function () {
-    return response()->json(['status' => 'ok']);
+    return response()->json([
+        'status' => 'ok',
+        'timestamp' => now()->toIso8601String(),
+        'environment' => app()->environment(),
+    ]);
 });
 
 // Public authentication routes with rate limiting

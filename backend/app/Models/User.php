@@ -58,37 +58,15 @@ class User extends Authenticatable implements CanResetPassword
             return null;
         }
         
-        // Get the base URL from request if available (for production/mobile), otherwise use config
-        $baseUrl = null;
-        try {
-            // Try to get URL from current request (works in HTTP context)
-            // This ensures we use the actual network IP (e.g., 192.168.88.196) when accessed from mobile
-            if (app()->runningInConsole() === false && request()) {
-                $baseUrl = request()->getSchemeAndHttpHost();
-            }
-        } catch (\Exception $e) {
-            // Fall back to config if request is not available
-        }
-        
-        // Fall back to config if we couldn't get it from request
-        if (!$baseUrl) {
-            $baseUrl = rtrim(config('app.url', 'http://localhost:8000'), '/');
-        }
-        
-        // Get the storage path (relative, e.g., /storage/avatars/filename.jpg)
-        $storagePath = '/storage/' . ltrim($this->avatar_path, '/');
-        
-        // Remove 'public/' prefix if present (Storage::url might include it)
-        $storagePath = str_replace('/storage/public/', '/storage/', $storagePath);
-        
-        // Construct full URL
-        $url = $baseUrl . $storagePath;
+        // Use Storage::url() which handles S3 automatically
+        $url = \Illuminate\Support\Facades\Storage::disk(config('filesystems.default'))->url($this->avatar_path);
         
         // Add cache-busting parameter using updated_at timestamp
         if ($this->updated_at) {
             $separator = strpos($url, '?') !== false ? '&' : '?';
             return $url . $separator . 'v=' . $this->updated_at->timestamp;
         }
+        
         return $url;
     }
 

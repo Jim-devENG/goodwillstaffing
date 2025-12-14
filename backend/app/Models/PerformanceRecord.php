@@ -47,31 +47,7 @@ class PerformanceRecord extends Model
             return null;
         }
         
-        $storageUrl = \Illuminate\Support\Facades\Storage::disk('public')->url($this->document_path);
-        
-        if (str_starts_with($storageUrl, 'http://') || str_starts_with($storageUrl, 'https://')) {
-            return $storageUrl;
-        }
-        
-        $baseUrl = null;
-        try {
-            if (app()->runningInConsole() === false && request()) {
-                $baseUrl = request()->getSchemeAndHttpHost();
-            }
-        } catch (\Exception $e) {
-            // Fall back to config
-        }
-        
-        if (!$baseUrl) {
-            $baseUrl = rtrim(config('app.url', 'http://localhost:8000'), '/');
-        }
-        
-        $storagePath = $storageUrl;
-        if (!str_starts_with($storagePath, '/')) {
-            $storagePath = '/' . $storagePath;
-        }
-        
-        return $baseUrl . $storagePath;
+        return \Illuminate\Support\Facades\Storage::disk(config('filesystems.default'))->url($this->document_path);
     }
 }
 

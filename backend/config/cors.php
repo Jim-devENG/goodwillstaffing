@@ -19,9 +19,10 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => [
+    'allowed_origins' => array_filter([
         env('FRONTEND_URL', 'http://localhost:5173'),
-    ],
+        env('VERCEL_URL'), // Vercel deployment URL
+    ]),
 
     'allowed_origins_patterns' => [
         // Development patterns (only in non-production)
