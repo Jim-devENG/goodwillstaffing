@@ -16,7 +16,7 @@ class StoreCredentialRequest extends FormRequest
         }
         
         // Sanitize string inputs to prevent XSS
-        $stringFields = ['candidate_name', 'position', 'credential_type', 'email'];
+        $stringFields = ['candidate_name', 'position', 'specialty', 'credential_type', 'email', 'province'];
         foreach ($stringFields as $field) {
             if ($this->has($field)) {
                 $value = $this->input($field);
@@ -45,10 +45,12 @@ class StoreCredentialRequest extends FormRequest
         return [
             'candidate_name' => ['required', 'string', 'max:255'],
             'position' => ['required', 'string', 'max:255'],
+            'specialty' => ['sometimes', 'nullable', 'string', 'max:255'],
             'credential_type' => ['required', 'string', 'max:255'],
             'issue_date' => ['required', 'date'],
             'expiry_date' => ['required', 'date', 'after:issue_date'],
             'email' => ['required', 'email', 'max:255'],
+            'province' => ['sometimes', 'nullable', 'string', 'max:50'],
             'status' => ['sometimes', 'nullable', 'string', 'in:active,expired,expiring_soon,pending'],
             'document' => ['sometimes', 'file', 'mimes:pdf,doc,docx', 'max:5120'], // up to 5MB
         ];

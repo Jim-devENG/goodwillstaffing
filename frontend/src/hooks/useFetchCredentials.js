@@ -68,10 +68,13 @@ export const useFetchCredentials = () => {
     setPage(1); // reset to first page on filter change
   };
 
-  const refresh = () => {
-    fetchCredentials();
-    fetchAllCredentials(); // Refresh both paginated and all credentials
-  };
+  const refresh = useCallback(async () => {
+    // Force a fresh fetch by calling the functions directly
+    await Promise.all([
+      fetchCredentials(),
+      fetchAllCredentials()
+    ]);
+  }, [fetchCredentials, fetchAllCredentials]);
 
   return {
     credentials, // Paginated credentials for table

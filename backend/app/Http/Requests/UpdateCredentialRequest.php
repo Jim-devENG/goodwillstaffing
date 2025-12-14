@@ -16,7 +16,7 @@ class UpdateCredentialRequest extends FormRequest
         }
         
         // Sanitize string inputs to prevent XSS
-        $stringFields = ['candidate_name', 'position', 'credential_type', 'email'];
+        $stringFields = ['candidate_name', 'position', 'specialty', 'credential_type', 'email', 'province'];
         foreach ($stringFields as $field) {
             if ($this->has($field)) {
                 $value = $this->input($field);
@@ -45,10 +45,12 @@ class UpdateCredentialRequest extends FormRequest
         $rules = [
             'candidate_name' => ['sometimes', 'required', 'string', 'max:255'],
             'position' => ['sometimes', 'required', 'string', 'max:255'],
+            'specialty' => ['sometimes', 'nullable', 'string', 'max:255'],
             'credential_type' => ['sometimes', 'required', 'string', 'max:255'],
             'issue_date' => ['sometimes', 'required', 'date'],
             'expiry_date' => ['sometimes', 'required', 'date'],
             'email' => ['sometimes', 'required', 'email', 'max:255'],
+            'province' => ['sometimes', 'nullable', 'string', 'max:50'],
             'status' => ['sometimes', 'nullable', 'string', 'in:active,expired,expiring_soon,pending'],
             'document' => ['sometimes', 'file', 'mimes:pdf,doc,docx', 'max:5120'],
         ];

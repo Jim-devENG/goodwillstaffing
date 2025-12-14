@@ -150,16 +150,31 @@ SUPER_ADMIN_SECRET_KEY=your-secure-secret-key-change-in-production
 
 1. **Set Secret Key**:
    ```bash
-   # In backend/.env
+   # Automatic (Recommended)
+   add-super-admin-key.bat
+   
+   # Or Manual: In backend/.env
    SUPER_ADMIN_SECRET_KEY=my-secure-key-12345
    ```
 
-2. **Create First Super Admin**:
+2. **Check if Super Admin Exists**:
+   ```bash
+   check-super-admin.bat
+   ```
+   - If super admin exists: Log in as super admin and use User Management
+   - If no super admin: Continue to step 3
+
+3. **Create First Super Admin**:
    - Visit: `http://localhost:5173/create-super-admin`
    - Enter secret key and details
    - Submit
 
-3. **Create Additional Super Admins**:
+4. **If You Get 403 Error**:
+   - A super admin may already exist in the database
+   - Run `check-super-admin.bat` to verify
+   - If you need to reset: Run `reset-database.bat` (⚠️ WARNING: Deletes all data)
+
+5. **Create Additional Super Admins**:
    - Log in as super admin
    - Go to User Management
    - Click "Create Super Admin" button

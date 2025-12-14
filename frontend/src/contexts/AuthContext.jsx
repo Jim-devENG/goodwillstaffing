@@ -33,7 +33,11 @@ export const AuthProvider = ({ children }) => {
       
       // Verify token is still valid
       const response = await api.get('/user');
-      setUser(response.data.user);
+      const userData = {
+        ...response.data.user,
+        avatar_url: response.data.user.avatar_url || null,
+      };
+      setUser(userData);
       setIsAuthenticated(true);
       
       // Update token expiration if provided
@@ -43,6 +47,18 @@ export const AuthProvider = ({ children }) => {
       
       return true;
     } catch (error) {
+      // Handle connection errors - don't clear token if it's just a connection issue
+      if (error?.type === 'connection_error' || 
+          error?.code === 'ECONNABORTED' || 
+          error?.code === 'ERR_NETWORK' ||
+          error?.message === 'Network Error' ||
+          error?.message?.includes('timeout')) {
+        // Connection error - keep token but mark as unauthenticated until connection is restored
+        setUser(null);
+        setIsAuthenticated(false);
+        return false;
+      }
+      
       // Token is invalid or expired
       localStorage.removeItem('auth_token');
       delete api.defaults.headers.common['Authorization'];
@@ -144,7 +160,15 @@ export const AuthProvider = ({ children }) => {
       // Better error handling for login
       let errorMessage = 'Login failed';
       
-      if (error.response?.data?.message) {
+      // Handle connection timeout or network errors
+      if (error?.type === 'connection_error' || 
+          error?.code === 'ECONNABORTED' || 
+          error?.code === 'ERR_NETWORK' ||
+          error?.message === 'Network Error' ||
+          error?.message?.includes('timeout') ||
+          error?.originalError?.code === 'ERR_CONNECTION_TIMED_OUT') {
+        errorMessage = 'Connection timeout. The server may be offline or unreachable. Please check if the backend server is running and try again.';
+      } else if (error.response?.data?.message) {
         errorMessage = error.response.data.message;
       } else if (error.response?.data?.errors) {
         // Handle validation errors
@@ -246,6 +270,7 @@ export const AuthProvider = ({ children }) => {
       const updatedUser = {
         ...response.data.user,
         avatar_url: response.data.user.avatar_url || null,
+        updated_at: response.data.user.updated_at || null,
       };
       setUser(updatedUser);
       console.log('User data refreshed:', updatedUser);
@@ -301,6 +326,17 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const updateUser = (userData) => {
+    // Ensure avatar_url is always included
+    const updatedUserData = {
+      ...userData,
+      avatar_url: userData.avatar_url || null,
+      updated_at: userData.updated_at || null,
+    };
+    setUser(updatedUserData);
+    console.log('User updated in context:', updatedUserData);
+  };
+
   const value = {
     user,
     isAuthenticated,
@@ -310,9 +346,11 @@ export const AuthProvider = ({ children }) => {
     logout,
     updateProfile,
     refreshUser,
+    updateUser,
     isSuperAdmin: user?.role === 'super_admin',
     isAdmin: user?.role === 'admin' || user?.role === 'super_admin',
     isRecruiter: user?.role === 'recruiter',
+    isCandidate: user?.role === 'candidate',
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

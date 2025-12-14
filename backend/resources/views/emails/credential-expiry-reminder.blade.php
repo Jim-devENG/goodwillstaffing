@@ -7,8 +7,14 @@ This is a reminder that a credential is expiring soon.
 
 **Candidate:** {{ $credential->candidate_name }}  
 **Position:** {{ $credential->position }}  
+@if($credential->specialty)
+**Specialty:** {{ $credential->specialty }}  
+@endif
 **Credential Type:** {{ $credential->credential_type }}  
 **Email:** {{ $credential->email }}  
+@if($credential->province)
+**Province:** {{ $credential->province }}  
+@endif
 **Issue Date:** {{ $credential->issue_date->format('F d, Y') }}  
 **Expiry Date:** {{ $credential->expiry_date->format('F d, Y') }}  
 **Days Until Expiry:** {{ $daysUntilExpiry }} day(s)

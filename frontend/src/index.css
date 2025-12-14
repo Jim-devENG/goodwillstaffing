@@ -13,15 +13,28 @@
   --goodwill-border: #d1e7f0;
 }
 
+/* Dark mode variables */
+.dark {
+  --goodwill-primary: #0d9db3;
+  --goodwill-secondary: #ff6b5a;
+  --goodwill-light: #1a1a1a;
+  --goodwill-dark: #eefbfe;
+  --goodwill-text: #eefbfe;
+  --goodwill-text-muted: #a0aec0;
+  --goodwill-border: #2d3748;
+}
+
 /* Force background colors on body and root */
 body {
-  background-color: var(--goodwill-light) !important;
-  color: var(--goodwill-text) !important;
+  background-color: var(--goodwill-light);
+  color: var(--goodwill-text);
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 #root {
-  background-color: var(--goodwill-light) !important;
+  background-color: var(--goodwill-light);
   min-height: 100vh;
+  transition: background-color 0.3s ease;
 }
 
 /* Ensure Tailwind classes are available - Force with !important */
@@ -58,6 +71,22 @@ body {
   }
   .border-goodwill-border {
     border-color: var(--goodwill-border) !important;
+  }
+  
+  /* Dark mode specific utilities */
+  .dark .bg-white {
+    background-color: #1a1a1a !important;
+  }
+  
+  .dark .text-gray-900,
+  .dark .text-gray-800,
+  .dark .text-gray-700 {
+    color: #eefbfe !important;
+  }
+  
+  .dark .border-gray-200,
+  .dark .border-gray-300 {
+    border-color: #2d3748 !important;
   }
   
   /* Handle opacity variants */
@@ -234,6 +263,83 @@ body {
   }
 }
 
+@keyframes bounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes shake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-5px);
+  }
+  75% {
+    transform: translateX(5px);
+  }
+}
+
+@keyframes zoomIn {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+    max-height: 0;
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    max-height: 1000px;
+  }
+}
+
+@keyframes gradient {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
 /* Animation Utility Classes */
 @layer utilities {
   .animate-fade-in {
@@ -272,6 +378,26 @@ body {
     animation: countUp 0.8s ease-out;
   }
   
+  .animate-bounce {
+    animation: bounce 1s ease-in-out infinite;
+  }
+  
+  .animate-slide-up {
+    animation: slideUp 0.5s ease-out;
+  }
+  
+  .animate-zoom-in {
+    animation: zoomIn 0.4s ease-out;
+  }
+  
+  .animate-slide-down {
+    animation: slideDown 0.5s ease-out;
+  }
+  
+  .animate-shake {
+    animation: shake 0.5s ease-in-out;
+  }
+  
   /* Stagger animations for children */
   .stagger-children > * {
     animation: fadeInUp 0.6s ease-out backwards;
@@ -291,12 +417,30 @@ body {
   
   /* Hover lift effect */
   .hover-lift {
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s ease;
   }
   
   .hover-lift:hover {
-    transform: translateY(-4px);
+    transform: translateY(-4px) scale(1.02);
     box-shadow: 0 12px 24px rgba(2, 100, 111, 0.2);
+  }
+  
+  /* Hover scale effect */
+  .hover-scale {
+    transition: transform 0.2s ease;
+  }
+  
+  .hover-scale:hover {
+    transform: scale(1.05);
+  }
+  
+  /* Hover rotate effect */
+  .hover-rotate {
+    transition: transform 0.3s ease;
+  }
+  
+  .hover-rotate:hover {
+    transform: rotate(5deg);
   }
   
   /* Shimmer loading effect */
@@ -310,4 +454,96 @@ body {
     background-size: 1000px 100%;
     animation: shimmer 2s infinite;
   }
+  
+  /* Gradient animation */
+  .animate-gradient {
+    background-size: 200% 200%;
+    animation: gradient 3s ease infinite;
+  }
+  
+  /* Smooth entrance */
+  .animate-entrance {
+    animation: fadeInUp 0.6s ease-out, scaleIn 0.4s ease-out;
+  }
+  
+  /* Table row animation */
+  .table-row-enter {
+    animation: slideUp 0.3s ease-out backwards;
+  }
+}
+
+/* Modern Sidebar Scrollbar Styling */
+.sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.4) transparent;
+  scroll-behavior: smooth;
+  /* Smooth momentum scrolling on iOS */
+  -webkit-overflow-scrolling: touch;
+  /* Subtle fade effect at bottom only for modern look */
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 1) 95%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 1) 95%,
+    transparent 100%
+  );
+  /* Add subtle padding for better scroll feel */
+  padding-right: 2px;
+}
+
+/* Webkit browsers (Chrome, Safari, Edge) - Modern thin scrollbar */
+.sidebar-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 8px 0;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.25);
+  border-radius: 10px;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.5);
+  border-color: rgba(255, 255, 255, 0.2);
+  transform: scaleX(1.2);
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb:active {
+  background: rgba(255, 255, 255, 0.6);
+}
+
+/* Firefox - Modern thin scrollbar */
+@-moz-document url-prefix() {
+  .sidebar-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.4) transparent;
+  }
+}
+
+/* Smooth scrolling with momentum for touch devices */
+@supports (-webkit-overflow-scrolling: touch) {
+  .sidebar-scroll {
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* Add subtle glow effect when scrolling */
+.sidebar-scroll:focus-within {
+  outline: none;
+}
+
+/* Smooth section transitions */
+.sidebar-scroll > div {
+  transition: opacity 0.2s ease-in-out;
 }

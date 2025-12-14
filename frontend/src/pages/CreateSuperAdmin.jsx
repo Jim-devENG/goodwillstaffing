@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../config/api';
-import { Shield, User, Mail, Lock, Key, AlertCircle, CheckCircle } from 'lucide-react';
+import { Shield, User, Mail, Lock, Key, AlertCircle, CheckCircle, Activity, HeartPulse, Stethoscope } from 'lucide-react';
 
 const CreateSuperAdmin = () => {
   const navigate = useNavigate();
@@ -143,6 +143,15 @@ const CreateSuperAdmin = () => {
         } else {
           setError(err.response?.data?.message || 'Validation failed. Please check your input.');
         }
+      } else if (err.response?.status === 403) {
+        // Handle 403 Forbidden - super admin already exists
+        const message = err.response?.data?.message || 'Unauthorized. Super admin access required.';
+        const hint = err.response?.data?.hint || '';
+        setError(
+          hint 
+            ? `${message} ${hint}` 
+            : message + ' If you are trying to create the first super admin, a super admin may already exist in the database. Please check the database or contact support.'
+        );
       } else {
         // Handle other errors
         setError(
@@ -367,16 +376,72 @@ const CreateSuperAdmin = () => {
           </div>
         </div>
 
-        {/* Info Box */}
-        <div className="mt-4 bg-white rounded-lg shadow-sm border border-purple-200/50 p-4 text-xs text-goodwill-text-muted">
-          <div className="flex items-start gap-2">
-            <AlertCircle className="w-4 h-4 text-purple-600 flex-shrink-0 mt-0.5" />
-            <div>
-              <p className="font-semibold text-goodwill-dark mb-1">About Super Admin</p>
-              <p className="leading-relaxed">
-                Super admins have the highest level of access. They can create and manage admin accounts, 
-                recruiters, and other super admins. Use this page to create the first super admin account 
-                or additional super admin accounts if you're already logged in as a super admin.
+        {/* Admin About Box with medical-style visuals */}
+        <div className="mt-4 bg-white rounded-xl shadow-md border border-purple-200/60 p-4 text-xs text-goodwill-text-muted relative overflow-hidden">
+          {/* Subtle animated medical background */}
+          <div className="pointer-events-none absolute inset-0 opacity-70">
+            <div className="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-purple-100/70 blur-2xl animate-pulse-slow" />
+            <div className="absolute -left-10 bottom-0 w-32 h-32 rounded-full bg-blue-100/70 blur-2xl animate-pulse-slower" />
+            <div className="absolute inset-x-6 bottom-1 h-px bg-gradient-to-r from-transparent via-purple-300/70 to-transparent" />
+          </div>
+
+          <div className="relative z-10 space-y-3">
+            <div className="flex items-start gap-2">
+              <div className="flex items-center justify-center w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-indigo-500 shadow-sm">
+                <HeartPulse className="w-4 h-4 text-white animate-pulse" strokeWidth={2.3} />
+              </div>
+              <div>
+                <p className="font-semibold text-goodwill-dark mb-0.5 flex items-center gap-1.5">
+                  About the Admin Role
+                  <span className="inline-flex items-center gap-1 rounded-full bg-purple-50 text-purple-700 px-2 py-0.5 text-[10px] font-semibold border border-purple-100">
+                    <Activity className="w-3 h-3" />
+                    System Lead
+                  </span>
+                </p>
+                <p className="leading-relaxed text-xs">
+                  Super admins and admins act as the <strong>clinical guardians</strong> of this compliance system. 
+                  They make sure every nurse, carer and healthcare professional in the platform stays <strong>safe, cleared and ready to work</strong>.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-1">
+              <div className="rounded-lg border border-purple-100 bg-purple-50/60 px-3 py-2.5">
+                <p className="text-[11px] font-semibold text-purple-800 flex items-center gap-1.5">
+                  <Stethoscope className="w-3.5 h-3.5" />
+                  Clinical Oversight
+                </p>
+                <p className="mt-1 text-[11px] text-purple-900/90 leading-snug">
+                  Review and approve compliance for all staff linked to your organisation.
+                </p>
+              </div>
+              <div className="rounded-lg border border-indigo-100 bg-indigo-50/60 px-3 py-2.5">
+                <p className="text-[11px] font-semibold text-indigo-900 flex items-center gap-1.5">
+                  <Shield className="w-3.5 h-3.5" />
+                  Access & Security
+                </p>
+                <p className="mt-1 text-[11px] text-indigo-900/90 leading-snug">
+                  Control who can log in, what they can see, and how data is protected.
+                </p>
+              </div>
+              <div className="rounded-lg border border-emerald-100 bg-emerald-50/60 px-3 py-2.5">
+                <p className="text-[11px] font-semibold text-emerald-900 flex items-center gap-1.5">
+                  <CheckCircle className="w-3.5 h-3.5" />
+                  Audit Ready
+                </p>
+                <p className="mt-1 text-[11px] text-emerald-900/90 leading-snug">
+                  Keep a clear history of approvals, updates and credential decisions.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-1 rounded-lg border border-purple-100 bg-gradient-to-r from-purple-50 to-blue-50 px-3 py-2 flex items-start gap-2">
+              <div className="mt-0.5">
+                <AlertCircle className="w-3.5 h-3.5 text-purple-600" />
+              </div>
+              <p className="text-[11px] leading-snug text-goodwill-text-muted/95">
+                Use this page to create the <strong>first super admin</strong> or additional super admins. 
+                We recommend limiting this level of access to a small number of trusted clinical or HR leads.
               </p>
             </div>
           </div>

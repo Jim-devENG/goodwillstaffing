@@ -42,7 +42,7 @@ const StatusTag = ({ status, expiryDate }) => {
   return (
     <div className="relative inline-block">
       <span
-        className={`inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold border ${config.color} cursor-help transition-all duration-200`}
+        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${config.color} cursor-help transition-all duration-200`}
         onMouseEnter={() => setShowTooltip(true)}
         onMouseLeave={() => setShowTooltip(false)}
       >

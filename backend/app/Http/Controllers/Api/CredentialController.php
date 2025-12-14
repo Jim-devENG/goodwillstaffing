@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreCredentialRequest;
 use App\Http\Requests\UpdateCredentialRequest;
 use App\Models\Credential;
+use App\Models\ActivityLog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -18,11 +19,16 @@ class CredentialController extends Controller
     {
         $query = Credential::with('user:id,name,email');
         
-        // Recruiters can only see their own credentials
-        if ($request->user()->role === 'recruiter') {
-            $query->where('user_id', $request->user()->id);
+        // Role-based filtering
+        $user = $request->user();
+        if ($user->role === 'recruiter') {
+            // Recruiters can only see their own credentials
+            $query->where('user_id', $user->id);
+        } elseif ($user->role === 'candidate') {
+            // Candidates can only see credentials with their email
+            $query->where('email', $user->email);
         }
-        // Admins can see all credentials
+        // Admins and super_admins can see all credentials
 
         // Filter by candidate name (sanitized to prevent SQL injection)
         if ($request->has('name')) {
@@ -38,6 +44,12 @@ class CredentialController extends Controller
             // Eloquent automatically escapes LIKE queries, but we'll sanitize for extra safety
             $type = str_replace(['%', '_'], ['\%', '\_'], $type); // Escape LIKE wildcards
             $query->where('credential_type', 'like', '%' . $type . '%');
+        }
+
+        // Filter by email (for candidates)
+        if ($request->has('email')) {
+            $email = $request->input('email');
+            $query->where('email', $email);
         }
 
         // Pagination
@@ -71,6 +83,8 @@ class CredentialController extends Controller
                 ] : null,
                 'candidate_name' => $credential->candidate_name,
                 'position' => $credential->position,
+                'specialty' => $credential->specialty,
+                'province' => $credential->province,
                 'credential_type' => $credential->credential_type,
                 'issue_date' => $credential->issue_date?->format('Y-m-d'),
                 'expiry_date' => $credential->expiry_date?->format('Y-m-d'),
@@ -101,8 +115,19 @@ class CredentialController extends Controller
      */
     public function store(StoreCredentialRequest $request): JsonResponse
     {
+        $user = $request->user();
+        
+        // Candidates can only create credentials with their own email
+        if ($user->role === 'candidate') {
+            if ($request->input('email') !== $user->email) {
+                return response()->json([
+                    'message' => 'Candidates can only create credentials with their own email address.'
+                ], 403);
+            }
+        }
+        
         // Use authenticated user ID
-        $userId = $request->user()->id;
+        $userId = $user->id;
 
         $credential = Credential::create([
             'user_id' => $userId,
@@ -122,6 +147,16 @@ class CredentialController extends Controller
             $credential->save();
         }
 
+        // Log activity
+        ActivityLog::create([
+            'user_id' => $user->id,
+            'action' => 'created',
+            'entity' => 'credential',
+            'entity_name' => $credential->candidate_name . ' - ' . $credential->credential_type,
+            'entity_id' => $credential->id,
+            'description' => "Created new credential: {$credential->candidate_name}",
+        ]);
+
         $calculatedStatus = $credential->getCalculatedStatus();
         // Use manual status if set (not null and not empty), otherwise use calculated status
         $status = ($credential->status && $credential->status !== '') 
@@ -137,6 +172,8 @@ class CredentialController extends Controller
                 'user_id' => $credential->user_id,
                 'candidate_name' => $credential->candidate_name,
                 'position' => $credential->position,
+                'specialty' => $credential->specialty,
+                'province' => $credential->province,
                 'credential_type' => $credential->credential_type,
                 'issue_date' => $credential->issue_date?->format('Y-m-d'),
                 'expiry_date' => $credential->expiry_date?->format('Y-m-d'),
@@ -160,8 +197,17 @@ class CredentialController extends Controller
     {
         $credential = Credential::with('user:id,name,email')->findOrFail($id);
         
+        $user = $request->user();
+        
         // Recruiters can only view their own credentials
-        if ($request->user()->role === 'recruiter' && $credential->user_id !== $request->user()->id) {
+        if ($user->role === 'recruiter' && $credential->user_id !== $user->id) {
+            return response()->json([
+                'message' => 'Unauthorized. You can only view your own credentials.',
+            ], 403);
+        }
+        
+        // Candidates can only view credentials with their email
+        if ($user->role === 'candidate' && $credential->email !== $user->email) {
             return response()->json([
                 'message' => 'Unauthorized. You can only view your own credentials.',
             ], 403);
@@ -187,6 +233,8 @@ class CredentialController extends Controller
                 ] : null,
                 'candidate_name' => $credential->candidate_name,
                 'position' => $credential->position,
+                'specialty' => $credential->specialty,
+                'province' => $credential->province,
                 'credential_type' => $credential->credential_type,
                 'issue_date' => $credential->issue_date?->format('Y-m-d'),
                 'expiry_date' => $credential->expiry_date?->format('Y-m-d'),
@@ -222,12 +270,28 @@ class CredentialController extends Controller
     public function update(UpdateCredentialRequest $request, string $id): JsonResponse
     {
         $credential = Credential::findOrFail($id);
+        $user = $request->user();
         
         // Recruiters can only update their own credentials
-        if ($request->user()->role === 'recruiter' && $credential->user_id !== $request->user()->id) {
+        if ($user->role === 'recruiter' && $credential->user_id !== $user->id) {
             return response()->json([
                 'message' => 'Unauthorized. You can only update your own credentials.',
             ], 403);
+        }
+        
+        // Candidates can only update credentials with their email
+        if ($user->role === 'candidate') {
+            if ($credential->email !== $user->email) {
+                return response()->json([
+                    'message' => 'Unauthorized. You can only update your own credentials.',
+                ], 403);
+            }
+            // Candidates cannot change the email on their credentials
+            if ($request->has('email') && $request->input('email') !== $user->email) {
+                return response()->json([
+                    'message' => 'Candidates cannot change the email address on credentials.',
+                ], 403);
+            }
         }
 
         $validated = $request->validated();
@@ -242,9 +306,20 @@ class CredentialController extends Controller
             $validated['document_path'] = $path;
         }
 
+        $oldName = $credential->candidate_name;
         $credential->update($validated);
 
         $credential->refresh();
+        
+        // Log activity
+        ActivityLog::create([
+            'user_id' => $user->id,
+            'action' => 'updated',
+            'entity' => 'credential',
+            'entity_name' => $credential->candidate_name . ' - ' . $credential->credential_type,
+            'entity_id' => $credential->id,
+            'description' => "Updated credential: {$oldName}",
+        ]);
         $calculatedStatus = $credential->getCalculatedStatus();
         // Use manual status if set (not null and not empty), otherwise use calculated status
         $status = ($credential->status && $credential->status !== '') 
@@ -260,6 +335,8 @@ class CredentialController extends Controller
                 'user_id' => $credential->user_id,
                 'candidate_name' => $credential->candidate_name,
                 'position' => $credential->position,
+                'specialty' => $credential->specialty,
+                'province' => $credential->province,
                 'credential_type' => $credential->credential_type,
                 'issue_date' => $credential->issue_date?->format('Y-m-d'),
                 'expiry_date' => $credential->expiry_date?->format('Y-m-d'),
@@ -282,15 +359,36 @@ class CredentialController extends Controller
     public function destroy(Request $request, string $id): JsonResponse
     {
         $credential = Credential::findOrFail($id);
+        $user = $request->user();
         
         // Recruiters can only delete their own credentials
-        if ($request->user()->role === 'recruiter' && $credential->user_id !== $request->user()->id) {
+        if ($user->role === 'recruiter' && $credential->user_id !== $user->id) {
             return response()->json([
                 'message' => 'Unauthorized. You can only delete your own credentials.',
             ], 403);
         }
         
+        // Candidates can only delete credentials with their email
+        if ($user->role === 'candidate' && $credential->email !== $user->email) {
+            return response()->json([
+                'message' => 'Unauthorized. You can only delete your own credentials.',
+            ], 403);
+        }
+        
+        $credentialName = $credential->candidate_name . ' - ' . $credential->credential_type;
+        $credentialId = $credential->id;
+        
         $credential->delete();
+
+        // Log activity
+        ActivityLog::create([
+            'user_id' => $user->id,
+            'action' => 'deleted',
+            'entity' => 'credential',
+            'entity_name' => $credentialName,
+            'entity_id' => $credentialId,
+            'description' => "Deleted credential: {$credentialName}",
+        ]);
 
         return response()->json([
             'message' => 'Credential deleted successfully',

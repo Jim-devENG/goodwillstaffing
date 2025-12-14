@@ -107,6 +107,77 @@ POST http://192.168.88.196:8000/api/super-admin/create 422 (Unprocessable Conten
 
 ---
 
+## Real Errors (Need Attention)
+
+### Connection Refused Error
+```
+POST http://192.168.88.196:8000/api/login net::ERR_CONNECTION_REFUSED
+```
+
+**What it is**: The backend server is not running or not accessible.
+
+**Impact**: **Critical** - Application cannot function without backend.
+
+**How to fix**:
+1. **Start the backend server**:
+   ```bash
+   # Option 1: Use the automated script
+   start-backend.bat
+   
+   # Option 2: Manual start
+   cd backend
+   php artisan serve --host=0.0.0.0 --port=8000
+   ```
+
+2. **Verify server is running**:
+   - Check terminal for "Laravel development server started"
+   - Visit `http://localhost:8000` in browser
+   - Should see Laravel welcome page or API response
+
+3. **Check firewall** (if accessing from mobile):
+   - Windows Firewall may block port 8000
+   - Allow PHP through firewall
+   - Or temporarily disable firewall for testing
+
+4. **Verify IP address**:
+   - Make sure `192.168.88.196` is your current local IP
+   - Check with `ipconfig` (Windows) or `ifconfig` (Mac/Linux)
+   - Update `frontend/.env` if IP changed
+
+**Quick Fix Script**: Run `start-backend.bat` to automatically start the server.
+
+### 403 Forbidden (Super Admin Creation)
+```
+POST http://192.168.88.196:8000/api/super-admin/create 403 (Forbidden)
+```
+
+**What it is**: A super admin already exists in the database, so the system requires authentication instead of a secret key.
+
+**Impact**: **Blocks first super admin creation** - You cannot use the secret key method if a super admin already exists.
+
+**How to fix**:
+1. **Check if super admin exists**:
+   ```bash
+   check-super-admin.bat
+   ```
+
+2. **If super admin exists, you have two options**:
+   - **Option A**: Log in as the existing super admin and create additional super admins through User Management
+   - **Option B**: Reset the database (⚠️ WARNING: Deletes all data):
+     ```bash
+     reset-database.bat
+     ```
+     Then create the first super admin using the secret key
+
+3. **If no super admin exists**:
+   - Verify the secret key is correct
+   - Check `backend/.env` for `SUPER_ADMIN_SECRET_KEY`
+   - Use `show-super-admin-key.bat` to view the key
+
+**Quick Fix**: Run `check-super-admin.bat` to see the current state, then either log in as existing super admin or reset the database.
+
+---
+
 ## Summary
 
 | Error Type | Action Required | Impact |
@@ -115,6 +186,8 @@ POST http://192.168.88.196:8000/api/super-admin/create 422 (Unprocessable Conten
 | Google Analytics | Ignore | None |
 | CSP Violations | Ignore | None (Security feature) |
 | Extension Messages | Ignore | None |
+| **ERR_CONNECTION_REFUSED** | **Start backend server** | **Critical - Blocks all functionality** |
+| **403 Forbidden (Super Admin)** | **Check if super admin exists** | **Blocks super admin creation** |
 | **422 Validation** | **Fix form data** | **Blocks functionality** |
 | 401 Unauthorized | Check authentication | Blocks access |
 | 500 Server Error | Check server logs | Blocks functionality |

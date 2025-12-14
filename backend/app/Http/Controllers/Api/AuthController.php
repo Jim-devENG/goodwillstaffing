@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Carbon\Carbon;
@@ -24,7 +25,7 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
-            'role' => ['sometimes', 'string', 'in:admin,recruiter'], // super_admin cannot be created via regular registration
+            'role' => ['sometimes', 'string', 'in:admin,recruiter,candidate'], // super_admin cannot be created via regular registration
             'avatar' => ['sometimes', 'file', 'image', 'max:2048'], // 2MB
         ]);
 
@@ -37,13 +38,20 @@ class AuthController extends Controller
 
         if ($request->hasFile('avatar')) {
             $path = $request->file('avatar')->store('avatars', 'public');
-            $user->avatar_path = $path;
-            $user->save();
+            // Use direct DB update to ensure it's saved
+            DB::table('users')->where('id', $user->id)->update([
+                'avatar_path' => $path,
+                'updated_at' => now(),
+            ]);
+            $user->refresh();
         }
 
         // Set token expiration: 30 days for new registrations (extended session)
         $expiresAt = now()->addDays(30);
         $token = $user->createToken('auth-token', ['*'], $expiresAt)->plainTextToken;
+
+        // Refresh to get latest avatar_url
+        $user->refresh();
 
         return response()->json([
             'user' => [
@@ -52,6 +60,7 @@ class AuthController extends Controller
                 'email' => $user->email,
                 'role' => $user->role,
                 'avatar_url' => $user->avatar_url,
+                'updated_at' => $user->updated_at ? $user->updated_at->toIso8601String() : null,
             ],
             'token' => $token,
             'expires_at' => $expiresAt->toIso8601String(),
@@ -88,6 +97,9 @@ class AuthController extends Controller
 
         $token = $user->createToken('auth-token', ['*'], $expiresAt)->plainTextToken;
 
+        // Refresh to get latest avatar_url
+        $user->refresh();
+
         return response()->json([
             'user' => [
                 'id' => $user->id,
@@ -95,6 +107,7 @@ class AuthController extends Controller
                 'email' => $user->email,
                 'role' => $user->role,
                 'avatar_url' => $user->avatar_url,
+                'updated_at' => $user->updated_at ? $user->updated_at->toIso8601String() : null,
             ],
             'token' => $token,
             'expires_at' => $expiresAt->toIso8601String(),
@@ -130,6 +143,7 @@ class AuthController extends Controller
                 'email' => $user->email,
                 'role' => $user->role,
                 'avatar_url' => $user->avatar_url,
+                'updated_at' => $user->updated_at ? $user->updated_at->toIso8601String() : null,
             ],
             'token_expires_at' => $token->expires_at ? $token->expires_at->toIso8601String() : null,
         ]);
@@ -141,6 +155,15 @@ class AuthController extends Controller
     public function updateProfile(Request $request): JsonResponse
     {
         $user = $request->user();
+
+        // Log request details for debugging
+        Log::info('Update profile request received', [
+            'user_id' => $user->id,
+            'has_file' => $request->hasFile('avatar'),
+            'all_files' => array_keys($request->allFiles()),
+            'request_content_type' => $request->header('Content-Type'),
+            'request_method' => $request->method(),
+        ]);
 
         $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
@@ -174,31 +197,128 @@ class AuthController extends Controller
             $user->password = Hash::make($request->password);
         }
 
-        // Handle avatar upload
+        // Handle avatar upload FIRST, before other changes
+        Log::info('Checking for avatar file', [
+            'has_file' => $request->hasFile('avatar'),
+            'all_files' => $request->allFiles(),
+            'user_id' => $user->id,
+        ]);
+        
         if ($request->hasFile('avatar')) {
+            $file = $request->file('avatar');
+            Log::info('Avatar file received', [
+                'user_id' => $user->id,
+                'file_name' => $file->getClientOriginalName(),
+                'file_size' => $file->getSize(),
+                'file_mime' => $file->getMimeType(),
+            ]);
+            
             // Delete old avatar if exists
             if ($user->avatar_path) {
                 \Illuminate\Support\Facades\Storage::disk('public')->delete($user->avatar_path);
             }
             
-            $path = $request->file('avatar')->store('avatars', 'public');
-            $user->avatar_path = $path;
-            // Touch the model to update updated_at timestamp for cache-busting
-            $user->touch();
+            $path = $file->store('avatars', 'public');
+            Log::info('Avatar file stored', [
+                'user_id' => $user->id,
+                'stored_path' => $path,
+            ]);
+            
+            // Use direct DB update to ensure it's saved and not overwritten
+            $updated = DB::table('users')->where('id', $user->id)->update([
+                'avatar_path' => $path,
+                'updated_at' => now(),
+            ]);
+            
+            Log::info('Direct DB update result', [
+                'user_id' => $user->id,
+                'rows_updated' => $updated,
+                'path' => $path,
+            ]);
+            
+            // Verify it was saved by checking database directly
+            $dbPath = DB::table('users')->where('id', $user->id)->value('avatar_path');
+            Log::info('Database check after update', [
+                'user_id' => $user->id,
+                'expected_path' => $path,
+                'db_path' => $dbPath,
+                'match' => $dbPath === $path,
+            ]);
+            
+            // Refresh the model to get the updated data
+            $user->refresh();
+            
+            // Verify it was saved
+            if ($user->avatar_path !== $path) {
+                Log::error('Avatar path still mismatch after direct DB update', [
+                    'user_id' => $user->id,
+                    'expected' => $path,
+                    'actual' => $user->avatar_path,
+                    'db_check' => $dbPath,
+                ]);
+                // Try one more time with explicit save
+                $user->avatar_path = $path;
+                $user->save();
+                $user->refresh();
+            } else {
+                Log::info('Avatar path saved successfully', [
+                    'user_id' => $user->id,
+                    'path' => $path,
+                    'avatar_url' => $user->avatar_url,
+                ]);
+            }
+        } else {
+            Log::info('No avatar file in request', [
+                'user_id' => $user->id,
+                'request_keys' => array_keys($request->all()),
+            ]);
         }
-
+        
+        // Save other profile changes (name, email, password)
+        // Make sure we preserve avatar_path when saving
+        $avatarPathToPreserve = $user->avatar_path;
         $user->save();
         
-        // Refresh the user model to ensure avatar_url is up to date
+        // If avatar_path was lost during save, restore it
+        if ($avatarPathToPreserve && $user->avatar_path !== $avatarPathToPreserve) {
+            Log::warning('Avatar path was lost during save, restoring it', [
+                'user_id' => $user->id,
+                'expected' => $avatarPathToPreserve,
+                'actual' => $user->avatar_path,
+            ]);
+            DB::table('users')->where('id', $user->id)->update(['avatar_path' => $avatarPathToPreserve]);
+            $user->refresh();
+        }
+        
+        // Final refresh to ensure avatar_url is up to date
         $user->refresh();
+        
+        // Log final state
+        Log::info('Profile update final state', [
+            'user_id' => $user->id,
+            'avatar_path' => $user->avatar_path,
+            'avatar_url' => $user->avatar_url,
+        ]);
 
+        // Ensure we get the latest avatar_url
+        $avatarUrl = $user->avatar_url;
+        
+        // Log the response data for debugging
+        Log::info('Profile update response', [
+            'user_id' => $user->id,
+            'avatar_path' => $user->avatar_path,
+            'avatar_url' => $avatarUrl,
+            'has_avatar_path' => !empty($user->avatar_path),
+        ]);
+        
         return response()->json([
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
                 'role' => $user->role,
-                'avatar_url' => $user->avatar_url,
+                'avatar_url' => $avatarUrl,
+                'updated_at' => $user->updated_at ? $user->updated_at->toIso8601String() : null,
             ],
             'message' => 'Profile updated successfully',
         ]);

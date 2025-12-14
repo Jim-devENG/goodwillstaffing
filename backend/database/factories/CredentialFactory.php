@@ -37,35 +37,88 @@ class CredentialFactory extends Factory
         };
 
         $credentialTypes = [
-            'Professional License',
-            'Certification',
-            'Background Check',
-            'Drug Test',
+            'Provincial Nursing License',
+            'Provincial LPN License',
+            'CPR Certification',
+            'ACLS Certification',
+            'Criminal Background Check',
+            'Vulnerable Sector Check',
             'Medical Clearance',
-            'Security Clearance',
+            'Immunization Record',
+            'TB Test',
             'Education Verification',
             'Employment Verification',
         ];
 
         $positions = [
-            'Software Engineer',
-            'Nurse',
-            'Teacher',
-            'Accountant',
-            'Project Manager',
-            'Data Analyst',
-            'Sales Representative',
-            'Marketing Manager',
+            'Registered Nurse (RN)',
+            'Licensed Practical Nurse (LPN)',
+            'Personal Support Worker (PSW)',
+            'Health Care Aide (HCA)',
+            'Nurse Practitioner (NP)',
+            'Travel Nurse',
+        ];
+
+        $provinces = [
+            'Alberta',
+            'Saskatchewan',
+            'Manitoba',
+            'Nova Scotia',
+            'Prince Edward Island',
+            'New Brunswick',
+            'Newfoundland & Labrador',
+            'Ontario',
+            'British Columbia',
+        ];
+
+        $specialties = [
+            'Medical-Surgical',
+            'Intensive Care Unit (ICU)',
+            'Emergency',
+            'Long Term Care (LTC)',
+            'Cardiovascular',
+            'Pediatrics',
+            'Mental Health',
+            'Operating Room',
+            'Labor & Delivery',
         ];
 
         return [
             'user_id' => User::factory(),
             'candidate_name' => fake()->name(),
             'position' => fake()->randomElement($positions),
+            'specialty' => fake()->optional(0.7)->randomElement($specialties),
             'credential_type' => fake()->randomElement($credentialTypes),
             'issue_date' => $issueDate->format('Y-m-d'),
             'expiry_date' => $expiryDate->format('Y-m-d'),
             'email' => fake()->unique()->safeEmail(),
+            'province' => fake()->optional(0.8)->randomElement($provinces),
+            'status' => $status,
+        ];
+    }
+}
+        $specialties = [
+            'Medical-Surgical',
+            'Intensive Care Unit (ICU)',
+            'Emergency',
+            'Long Term Care (LTC)',
+            'Cardiovascular',
+            'Pediatrics',
+            'Mental Health',
+            'Operating Room',
+            'Labor & Delivery',
+        ];
+
+        return [
+            'user_id' => User::factory(),
+            'candidate_name' => fake()->name(),
+            'position' => fake()->randomElement($positions),
+            'specialty' => fake()->optional(0.7)->randomElement($specialties),
+            'credential_type' => fake()->randomElement($credentialTypes),
+            'issue_date' => $issueDate->format('Y-m-d'),
+            'expiry_date' => $expiryDate->format('Y-m-d'),
+            'email' => fake()->unique()->safeEmail(),
+            'province' => fake()->optional(0.8)->randomElement($provinces),
             'status' => $status,
         ];
     }

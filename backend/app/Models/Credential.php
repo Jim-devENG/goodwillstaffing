@@ -19,10 +19,12 @@ class Credential extends Model
         'user_id',
         'candidate_name',
         'position',
+        'specialty',
         'credential_type',
         'issue_date',
         'expiry_date',
         'email',
+        'province',
         'status',
         'document_path',
     ];

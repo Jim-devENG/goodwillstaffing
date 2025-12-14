@@ -2,14 +2,16 @@ import { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import api from '../config/api';
 
-const CredentialForm = ({ isOpen, onClose, credential, onSuccess }) => {
+const CredentialForm = ({ isOpen, onClose, credential, onSuccess, defaultEmail, defaultCandidateName }) => {
   const [formData, setFormData] = useState({
-    candidate_name: '',
+    candidate_name: defaultCandidateName || '',
     position: '',
+    specialty: '',
     credential_type: '',
     issue_date: '',
     expiry_date: '',
-    email: '',
+    email: defaultEmail || '',
+    province: '',
     status: '',
   });
   const [documentFile, setDocumentFile] = useState(null);
@@ -21,21 +23,25 @@ const CredentialForm = ({ isOpen, onClose, credential, onSuccess }) => {
       setFormData({
         candidate_name: credential.candidate_name || '',
         position: credential.position || '',
+        specialty: credential.specialty || '',
         credential_type: credential.credential_type || '',
         issue_date: credential.issue_date || '',
         expiry_date: credential.expiry_date || '',
         email: credential.email || '',
+        province: credential.province || '',
         status: credential.status || '',
       });
       setDocumentFile(null);
     } else {
       setFormData({
-        candidate_name: '',
+        candidate_name: defaultCandidateName || '',
         position: '',
+        specialty: '',
         credential_type: '',
         issue_date: '',
         expiry_date: '',
-        email: '',
+        email: defaultEmail || '',
+        province: '',
         status: '',
       });
       setDocumentFile(null);
@@ -72,8 +78,13 @@ const CredentialForm = ({ isOpen, onClose, credential, onSuccess }) => {
           headers: { 'Content-Type': 'multipart/form-data' },
         });
       }
-      onSuccess();
+      // Close the form first
       onClose();
+      // Then trigger success callback to refresh the list
+      // Use setTimeout to ensure the form closes before refresh
+      setTimeout(() => {
+        onSuccess();
+      }, 100);
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -101,10 +112,12 @@ const CredentialForm = ({ isOpen, onClose, credential, onSuccess }) => {
             setFormData({
               candidate_name: '',
               position: '',
+              specialty: '',
               credential_type: '',
               issue_date: '',
               expiry_date: '',
               email: '',
+              province: '',
               status: '',
             });
             setDocumentFile(null);
@@ -182,41 +195,154 @@ const CredentialForm = ({ isOpen, onClose, credential, onSuccess }) => {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-goodwill-dark mb-0.5">Position *</label>
-              <input
-                type="text"
+              <label className="block text-xs font-medium text-goodwill-dark mb-0.5 dark:text-white">Position *</label>
+              <select
                 name="position"
                 value={formData.position}
                 onChange={handleChange}
                 required
-                  className="w-full px-2 py-1.5 text-sm rounded-lg border border-goodwill-border bg-white text-goodwill-dark focus:ring-2 focus:ring-goodwill-primary focus:border-goodwill-primary"
-              />
+                className="w-full px-2 py-1.5 text-sm rounded-lg border border-goodwill-border bg-white text-goodwill-dark focus:ring-2 focus:ring-goodwill-primary focus:border-goodwill-primary dark:bg-gray-800 dark:border-gray-700 dark:text-white"
+              >
+                <option value="">Select Position</option>
+                <optgroup label="Nursing">
+                  <option value="Registered Nurse (RN)">Registered Nurse (RN)</option>
+                  <option value="Licensed Practical Nurse (LPN)">Licensed Practical Nurse (LPN)</option>
+                  <option value="Registered Psychiatric Nurse (RPN)">Registered Psychiatric Nurse (RPN)</option>
+                  <option value="Nurse Practitioner (NP)">Nurse Practitioner (NP)</option>
+                </optgroup>
+                <optgroup label="Support Staff">
+                  <option value="Personal Support Worker (PSW)">Personal Support Worker (PSW)</option>
+                  <option value="Health Care Aide (HCA)">Health Care Aide (HCA)</option>
+                  <option value="Patient Care Assistant (PCA)">Patient Care Assistant (PCA)</option>
+                </optgroup>
+                <optgroup label="Allied Health">
+                  <option value="Respiratory Therapist">Respiratory Therapist</option>
+                  <option value="Occupational Therapist">Occupational Therapist</option>
+                  <option value="Physiotherapist">Physiotherapist</option>
+                  <option value="Medical Laboratory Technologist">Medical Laboratory Technologist</option>
+                  <option value="Radiology Technologist">Radiology Technologist</option>
+                  <option value="Pharmacist">Pharmacist</option>
+                  <option value="Social Worker">Social Worker</option>
+                </optgroup>
+                <optgroup label="Other">
+                  <option value="Physician">Physician</option>
+                  <option value="Travel Nurse">Travel Nurse</option>
+                  <option value="Other">Other</option>
+                </optgroup>
+              </select>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-goodwill-dark mb-0.5">
+              <label className="block text-xs font-medium text-goodwill-dark mb-0.5 dark:text-white">
                 Credential Type *
               </label>
-              <input
-                type="text"
+              <select
                 name="credential_type"
                 value={formData.credential_type}
                 onChange={handleChange}
                 required
-                  className="w-full px-2 py-1.5 text-sm rounded-lg border border-goodwill-border bg-white text-goodwill-dark focus:ring-2 focus:ring-goodwill-primary focus:border-goodwill-primary"
-              />
+                className="w-full px-2 py-1.5 text-sm rounded-lg border border-goodwill-border bg-white text-goodwill-dark focus:ring-2 focus:ring-goodwill-primary focus:border-goodwill-primary dark:bg-gray-800 dark:border-gray-700 dark:text-white"
+              >
+                <option value="">Select Credential Type</option>
+                <optgroup label="Licenses & Registrations">
+                  <option value="Provincial Nursing License">Provincial Nursing License</option>
+                  <option value="Provincial LPN License">Provincial LPN License</option>
+                  <option value="Provincial RPN License">Provincial RPN License</option>
+                  <option value="Provincial NP License">Provincial NP License</option>
+                  <option value="Professional Registration">Professional Registration</option>
+                </optgroup>
+                <optgroup label="Certifications">
+                  <option value="CPR Certification">CPR Certification</option>
+                  <option value="ACLS Certification">ACLS Certification</option>
+                  <option value="PALS Certification">PALS Certification</option>
+                  <option value="BLS Certification">BLS Certification</option>
+                  <option value="Specialty Certification">Specialty Certification</option>
+                </optgroup>
+                <optgroup label="Clearances & Checks">
+                  <option value="Criminal Background Check">Criminal Background Check</option>
+                  <option value="Vulnerable Sector Check">Vulnerable Sector Check</option>
+                  <option value="Child Abuse Registry Check">Child Abuse Registry Check</option>
+                  <option value="Adult Abuse Registry Check">Adult Abuse Registry Check</option>
+                </optgroup>
+                <optgroup label="Medical & Health">
+                  <option value="Medical Clearance">Medical Clearance</option>
+                  <option value="Immunization Record">Immunization Record</option>
+                  <option value="TB Test">TB Test</option>
+                  <option value="Drug Test">Drug Test</option>
+                </optgroup>
+                <optgroup label="Verifications">
+                  <option value="Education Verification">Education Verification</option>
+                  <option value="Employment Verification">Employment Verification</option>
+                  <option value="Reference Check">Reference Check</option>
+                </optgroup>
+                <optgroup label="Other">
+                  <option value="Work Permit">Work Permit</option>
+                  <option value="Professional Liability Insurance">Professional Liability Insurance</option>
+                  <option value="Other">Other</option>
+                </optgroup>
+              </select>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-goodwill-dark mb-0.5">Email *</label>
+              <label className="block text-xs font-medium text-goodwill-dark mb-0.5 dark:text-white">Email *</label>
               <input
                 type="email"
                 name="email"
                 value={formData.email}
                 onChange={handleChange}
                 required
-                  className="w-full px-2 py-1.5 text-sm rounded-lg border border-goodwill-border bg-white text-goodwill-dark focus:ring-2 focus:ring-goodwill-primary focus:border-goodwill-primary"
+                className="w-full px-2 py-1.5 text-sm rounded-lg border border-goodwill-border bg-white text-goodwill-dark focus:ring-2 focus:ring-goodwill-primary focus:border-goodwill-primary dark:bg-gray-800 dark:border-gray-700 dark:text-white"
               />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-goodwill-dark mb-0.5 dark:text-white">Specialty</label>
+              <select
+                name="specialty"
+                value={formData.specialty}
+                onChange={handleChange}
+                className="w-full px-2 py-1.5 text-sm rounded-lg border border-goodwill-border bg-white text-goodwill-dark focus:ring-2 focus:ring-goodwill-primary focus:border-goodwill-primary dark:bg-gray-800 dark:border-gray-700 dark:text-white"
+              >
+                <option value="">Select Specialty (Optional)</option>
+                <option value="Medical-Surgical">Medical-Surgical</option>
+                <option value="Intensive Care Unit (ICU)">Intensive Care Unit (ICU)</option>
+                <option value="Emergency">Emergency</option>
+                <option value="Long Term Care (LTC)">Long Term Care (LTC)</option>
+                <option value="Cardiovascular">Cardiovascular</option>
+                <option value="Pediatrics">Pediatrics</option>
+                <option value="Mental Health">Mental Health</option>
+                <option value="Operating Room">Operating Room</option>
+                <option value="Labor & Delivery">Labor & Delivery</option>
+                <option value="Oncology">Oncology</option>
+                <option value="Critical Care">Critical Care</option>
+                <option value="Rehabilitation">Rehabilitation</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-goodwill-dark mb-0.5 dark:text-white">Province</label>
+              <select
+                name="province"
+                value={formData.province}
+                onChange={handleChange}
+                className="w-full px-2 py-1.5 text-sm rounded-lg border border-goodwill-border bg-white text-goodwill-dark focus:ring-2 focus:ring-goodwill-primary focus:border-goodwill-primary dark:bg-gray-800 dark:border-gray-700 dark:text-white"
+              >
+                <option value="">Select Province (Optional)</option>
+                <option value="Alberta">Alberta</option>
+                <option value="Saskatchewan">Saskatchewan</option>
+                <option value="Manitoba">Manitoba</option>
+                <option value="Nova Scotia">Nova Scotia</option>
+                <option value="Prince Edward Island">Prince Edward Island</option>
+                <option value="New Brunswick">New Brunswick</option>
+                <option value="Newfoundland & Labrador">Newfoundland & Labrador</option>
+                <option value="Ontario">Ontario</option>
+                <option value="British Columbia">British Columbia</option>
+                <option value="Quebec">Quebec</option>
+                <option value="Yukon">Yukon</option>
+                <option value="Northwest Territories">Northwest Territories</option>
+                <option value="Nunavut">Nunavut</option>
+              </select>
             </div>
             </div>
 

@@ -9,14 +9,14 @@ This is your daily summary of credentials expiring within the next 30 days.
 
 @if($credentials->count() > 0)
 <x-mail::table>
-| Candidate Name | Position | Credential Type | Expiry Date | Days Until Expiry | Status |
-|:--------------|:---------|:----------------|:------------|:------------------|:-------|
+| Candidate Name | Position | Specialty | Credential Type | Province | Expiry Date | Days Until Expiry | Status |
+|:--------------|:---------|:----------|:----------------|:---------|:------------|:------------------|:-------|
 @foreach($credentials as $credential)
 @php
     $daysUntilExpiry = now()->startOfDay()->diffInDays($credential->expiry_date->startOfDay(), false);
     $status = $daysUntilExpiry <= 0 ? 'Expired' : ($daysUntilExpiry <= 7 ? 'Urgent' : ($daysUntilExpiry <= 14 ? 'Warning' : 'Notice'));
 @endphp
-| {{ $credential->candidate_name }} | {{ $credential->position }} | {{ $credential->credential_type }} | {{ $credential->expiry_date->format('M d, Y') }} | {{ $daysUntilExpiry }} day(s) | {{ $status }} |
+| {{ $credential->candidate_name }} | {{ $credential->position }} | {{ $credential->specialty ?? '-' }} | {{ $credential->credential_type }} | {{ $credential->province ?? '-' }} | {{ $credential->expiry_date->format('M d, Y') }} | {{ $daysUntilExpiry }} day(s) | {{ $status }} |
 @endforeach
 </x-mail::table>
 

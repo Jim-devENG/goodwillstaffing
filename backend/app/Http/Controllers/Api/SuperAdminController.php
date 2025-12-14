@@ -21,6 +21,13 @@ class SuperAdminController extends Controller
         // Check if there are any existing super admins
         $hasSuperAdmin = User::where('role', 'super_admin')->exists();
         
+        // Debug: Log the check result (remove in production)
+        \Log::info('Super admin creation attempt', [
+            'has_super_admin' => $hasSuperAdmin,
+            'has_secret_key' => $request->has('secret_key'),
+            'has_auth_token' => $request->bearerToken() !== null,
+        ]);
+        
         // If no super admin exists, require a secret key
         // If super admin exists, require super admin authentication
         if (!$hasSuperAdmin) {
@@ -57,6 +64,7 @@ class SuperAdminController extends Controller
             if (!$currentUser || $currentUser->role !== 'super_admin') {
                 return response()->json([
                     'message' => 'Unauthorized. Super admin access required. Please log in as a super admin.',
+                    'hint' => 'A super admin already exists in the system. You must be logged in as a super admin to create additional super admin accounts. If you are trying to create the first super admin, please check the database or contact support.',
                 ], 403);
             }
             

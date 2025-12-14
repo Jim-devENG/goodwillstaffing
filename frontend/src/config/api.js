@@ -9,6 +9,7 @@ const api = axios.create({
     'Accept': 'application/json',
   },
   withCredentials: true, // For Sanctum cookie-based auth
+  timeout: 10000, // 10 second timeout
 });
 
 // Request interceptor to add auth token
@@ -18,6 +19,12 @@ api.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+    
+    // If the data is FormData, remove Content-Type header so browser sets it with boundary
+    if (config.data instanceof FormData) {
+      delete config.headers['Content-Type'];
+    }
+    
     return config;
   },
   (error) => {
@@ -29,6 +36,16 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    // Handle connection timeout or network errors
+    if (error.code === 'ECONNABORTED' || error.message === 'Network Error' || error.code === 'ERR_NETWORK' || error.message?.includes('timeout')) {
+      const errorMessage = {
+        message: 'Connection timeout. Please check if the server is running and try again.',
+        type: 'connection_error',
+        originalError: error
+      };
+      return Promise.reject(errorMessage);
+    }
+
     if (error.response?.status === 401) {
       // Unauthorized - token expired or invalid
       // Clear token immediately

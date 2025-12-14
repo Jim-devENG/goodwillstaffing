@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->enum('role', ['super_admin', 'admin', 'recruiter'])->default('recruiter')->after('password');
+            $table->enum('role', ['super_admin', 'admin', 'recruiter', 'candidate'])->default('recruiter')->after('password');
         });
     }
 
